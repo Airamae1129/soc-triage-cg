@@ -8,6 +8,23 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20
+      # API keys: Render prompts for these on first deploy (sync: false = never stored in git).
+      - key: VIRUSTOTAL_API_KEY
+        sync: false
+      - key: ABUSEIPDB_API_KEY
+        sync: false
+      - key: URLSCAN_API_KEY
+        sync: false
+      - key: GREYNOISE_API_KEY
+        sync: false
+      - key: OTX_API_KEY
+        sync: false
+      - key: IPQUALITYSCORE_API_KEY
+        sync: false
+      - key: SHODAN_API_KEY
+        sync: false
+      - key: SCREENSHOTBASE_API_KEY
+        sync: false
     # Free plan has no persistent disk - data/settings.json and data/custom-saved.json
     # are wiped on every deploy/restart. To keep them, upgrade this service to a paid
     # plan (Starter or above) and uncomment the block below:

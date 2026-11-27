@@ -63,12 +63,27 @@ const PROVIDERS = [
   "ai"
 ];
 
-function readSettings() {
+// Keys can also come from environment variables (e.g. VIRUSTOTAL_API_KEY), so hosted
+// deploys keep them across restarts. A key saved in Settings overrides the env value.
+function envKeyName(provider) {
+  return `${provider.toUpperCase()}_API_KEY`;
+}
+
+function readStoredSettings() {
   try {
     return JSON.parse(fs.readFileSync(SETTINGS_PATH, "utf8"));
   } catch {
     return {};
   }
+}
+
+function readSettings() {
+  const fromEnv = {};
+  for (const p of PROVIDERS) {
+    const v = process.env[envKeyName(p)];
+    if (v && v.trim()) fromEnv[p] = v.trim();
+  }
+  return { ...fromEnv, ...readStoredSettings() };
 }
 
 function writeSettings(settings) {
@@ -234,7 +249,7 @@ app.get("/api/settings", (_req, res) => {
 // the moment any one field was saved - fixed to actually match the "leave blank to keep
 // the current value" text shown in the form.)
 app.post("/api/settings", (req, res) => {
-  const settings = readSettings();
+  const settings = readStoredSettings();
   for (const p of PROVIDERS) {
     if (typeof req.body[p] === "string" && req.body[p].trim() !== "") {
       settings[p] = req.body[p].trim();
