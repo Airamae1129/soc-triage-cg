@@ -933,24 +933,41 @@ function renderAlertDetail(alert) {
     (p) => `<button class="alert-platform-tab ${p.id === state.selectedAlertPlatform ? "active" : ""}" data-platform="${p.id}">${p.label}</button>`
   ).join("");
 
-  const escapeHtml = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  const entry = alert.platforms[state.selectedAlertPlatform];
+  const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const platform = state.selectedAlertPlatform;
+  const entry = alert.platforms[platform];
   const stepsHtml = entry
-    ? `<div class="alert-query-meta">Validation status: ${entry.status}</div>` +
+    ? `<div class="alert-query-meta">Validation status: ${escapeHtml(entry.status)}</div>` +
       entry.queries
         .map(
           (step, i) => `
             <div class="query-step">
-              <div class="query-step-title">${entry.queries.length > 1 ? `${i + 1}. ` : ""}${step.title}</div>
+              <div class="query-step-title">${entry.queries.length > 1 ? `${i + 1}. ` : ""}${escapeHtml(step.title)}</div>
               <pre class="query-code alert-query-code" data-step="${i}">${escapeHtml(fillAlertTemplate(step.code))}</pre>
               <div class="query-actions">
                 <button class="copy alert-copy-btn" data-step="${i}">Copy query</button>
+                <button class="remove-step-btn" data-step="${i}">Remove step</button>
               </div>
             </div>
           `
         )
         .join("")
     : `<div class="empty-state">No query added yet.</div>`;
+
+  const addStepHtml = `
+    <div class="add-step">
+      <button class="btn-ghost" id="addStepBtn">+ Add query step</button>
+      <div class="add-step-form hidden" id="addStepForm">
+        <input id="addStepTitle" placeholder="Step title (e.g. Who was signed in around this time?)" />
+        <textarea id="addStepCode" placeholder="Paste the query for this step"></textarea>
+        <div class="add-step-error hidden" id="addStepError"></div>
+        <div class="modal-actions">
+          <button class="btn-ghost" id="addStepCancel">Cancel</button>
+          <button class="btn-primary" id="addStepSave">Save step</button>
+        </div>
+      </div>
+    </div>
+  `;
 
   el.innerHTML = `
     <div class="query-detail-head">
@@ -964,7 +981,57 @@ function renderAlertDetail(alert) {
       </div>
     </div>
     ${stepsHtml}
+    ${addStepHtml}
   `;
+
+  const replaceAlert = (updated) => {
+    state.alerts = state.alerts.map((a) => (a.id === updated.id ? updated : a));
+    renderAlertDetail(updated);
+  };
+
+  el.querySelectorAll(".remove-step-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const i = Number(btn.dataset.step);
+      const title = entry.queries[i].title;
+      if (!confirm(`Remove step "${title}" from ${platform}?`)) return;
+      const r = await fetch(`/api/alerts/${alert.id}/steps/${platform}/${i}`, { method: "DELETE" });
+      if (r.ok) replaceAlert(await r.json());
+      else window.alert("Could not remove that step.");
+    });
+  });
+
+  const form = document.getElementById("addStepForm");
+  const addBtn = document.getElementById("addStepBtn");
+  const errEl = document.getElementById("addStepError");
+  addBtn.addEventListener("click", () => {
+    form.classList.remove("hidden");
+    addBtn.classList.add("hidden");
+    document.getElementById("addStepTitle").focus();
+  });
+  document.getElementById("addStepCancel").addEventListener("click", () => {
+    form.classList.add("hidden");
+    addBtn.classList.remove("hidden");
+    errEl.classList.add("hidden");
+  });
+  document.getElementById("addStepSave").addEventListener("click", async () => {
+    const title = document.getElementById("addStepTitle").value.trim();
+    const code = document.getElementById("addStepCode").value.trim();
+    if (!code) {
+      errEl.textContent = "Paste a query first.";
+      errEl.classList.remove("hidden");
+      return;
+    }
+    const r = await fetch(`/api/alerts/${alert.id}/steps`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platform, title, code })
+    });
+    if (r.ok) replaceAlert(await r.json());
+    else {
+      errEl.textContent = "Could not save the step.";
+      errEl.classList.remove("hidden");
+    }
+  });
 
   el.querySelectorAll(".alert-platform-tab").forEach((btn) => {
     btn.addEventListener("click", () => {

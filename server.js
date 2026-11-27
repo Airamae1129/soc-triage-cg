@@ -227,6 +227,40 @@ app.put("/api/alerts/:id", (req, res) => {
   res.json(items[idx]);
 });
 
+// Per-platform query steps: add one step to the end, or remove one by index. Removing a
+// platform's last step sets it back to null ("No query added yet").
+app.post("/api/alerts/:id/steps", (req, res) => {
+  const { platform, title, code } = req.body || {};
+  if (!ALERT_PLATFORMS.includes(platform)) return res.status(400).json({ error: "Unknown platform" });
+  if (!code || !String(code).trim()) return res.status(400).json({ error: "Missing query" });
+  const items = readAlerts();
+  const alert = items.find((i) => i.id === req.params.id);
+  if (!alert) return res.status(404).json({ error: "Not found" });
+  alert.platforms = alert.platforms || {};
+  const entry = alert.platforms[platform] || { status: "Requires Log Verification", queries: [] };
+  const stepTitle = title && String(title).trim() ? String(title).trim() : (entry.queries.length ? `Step ${entry.queries.length + 1}` : "Query");
+  entry.queries.push({ title: stepTitle, code: String(code).trim() });
+  alert.platforms[platform] = entry;
+  writeAlerts(items);
+  res.json(alert);
+});
+
+app.delete("/api/alerts/:id/steps/:platform/:index", (req, res) => {
+  const { platform } = req.params;
+  const index = Number(req.params.index);
+  const items = readAlerts();
+  const alert = items.find((i) => i.id === req.params.id);
+  if (!alert) return res.status(404).json({ error: "Not found" });
+  const entry = alert.platforms && alert.platforms[platform];
+  if (!entry || !Number.isInteger(index) || index < 0 || index >= entry.queries.length) {
+    return res.status(404).json({ error: "Step not found" });
+  }
+  entry.queries.splice(index, 1);
+  if (!entry.queries.length) alert.platforms[platform] = null;
+  writeAlerts(items);
+  res.json(alert);
+});
+
 app.delete("/api/alerts/:id", (req, res) => {
   const items = readAlerts();
   const next = items.filter((i) => i.id !== req.params.id);
