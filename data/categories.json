@@ -1,0 +1,7 @@
+{
+  "endpoint": { "label": "Endpoint", "color": "teal" },
+  "identity": { "label": "Identity", "color": "pink" },
+  "email": { "label": "Email", "color": "coral" },
+  "cloudapps": { "label": "Cloud apps", "color": "purple" },
+  "siemhealth": { "label": "SIEM health", "color": "blue" }
+}

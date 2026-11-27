@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MSFT SOC Query Hub</title>
+<link rel="icon" href="logo.png" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark-v2">
+          <img src="logo.png" alt="" width="30" height="30" />
+        </span>
+        <div class="brand-text-v2">
+          <span class="brand-title-main">MSFT SOC</span>
+          <div class="brand-title-sub"><span class="brand-line"></span><span>Query hub</span></div>
+        </div>
+        <span class="brand-signature">by Camil G.</span>
+      </div>
+
+      <nav class="topbar-nav" id="platformNav"></nav>
+      <button class="topbar-item alerts-nav-item" id="alertsNavBtn"></button>
+      <nav class="topbar-nav" id="quereadyNav"></nav>
+      <button class="topbar-item osint-nav-item" id="osintNavBtn"></button>
+
+      <button class="topbar-item topbar-item-end" id="settingsBtn"></button>
+    </header>
+
+    <main class="content">
+      <div class="alert-entities-bar" id="alertEntitiesBar">
+        <button class="alert-entities-toggle" id="alertToggle">
+          <span>Alert entities</span>
+          <span class="chevron" id="alertChevron">&#9662;</span>
+        </button>
+        <div class="alert-entities-body" id="alertBody">
+          <textarea id="alertPaste" placeholder="Paste from the Defender/Sentinel/S1 alert page or incident. Users, IPs, devices, hashes, files, URLs and the Alert ID are picked out automatically."></textarea>
+          <div class="alert-entities-row">
+            <p class="hint">Nothing is sent or saved. Extraction runs in this page and clears when you close it.</p>
+            <button class="btn-ghost" id="clearFields">Clear all fields</button>
+          </div>
+          <div class="entity-fields" id="entityFields"></div>
+        </div>
+      </div>
+
+      <section id="queriesView">
+        <div class="queries-split">
+          <div class="query-list-col" id="queryListCol"></div>
+          <div class="query-detail-col" id="queryDetail"></div>
+        </div>
+      </section>
+
+      <section class="osint-view hidden" id="osintView">
+        <div class="view-header">
+          <button class="back-btn" id="osintBackBtn"><i class="icon-back">&#8592;</i>Back</button>
+          <h1 class="view-title grad-text grad-danger">OSINT</h1>
+        </div>
+        <div class="osint-grid">
+          <div class="osint-col">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>Indicators to check</h2>
+                <span class="count-pill" id="indicatorCount">0</span>
+              </div>
+              <div class="indicator-list" id="indicatorList"></div>
+            </div>
+          </div>
+
+          <div class="osint-col">
+            <div class="panel">
+              <h2>Add indicators</h2>
+              <div class="add-row">
+                <input id="addIndicatorInput" placeholder="IPs, domains, URLs or hashes (spaces or commas)" />
+                <button class="btn-primary" id="addIndicatorBtn">Add</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h2>Lookups</h2>
+              <p class="hint">Add indicators first, then run lookups when you're ready - nothing runs automatically. Lookups run on the server with your saved API keys and are cached for 24 hours. IPs: AbuseIPDB, VirusTotal, Shodan, OTX. Domains/URLs: VirusTotal, OTX, URLScan. Hashes: VirusTotal. Private/internal addresses are refused by the server.</p>
+              <div class="lookup-actions">
+                <button class="btn-primary" id="runAllBtn">Run all (0)</button>
+              </div>
+              <div class="provider-status" id="providerStatus"></div>
+            </div>
+
+            <div class="panel">
+              <h2>Reputation tally</h2>
+              <div class="tally-grid" id="tallyGrid"></div>
+            </div>
+
+            <div class="panel">
+              <h2>Screenshotbase <span class="hint-inline">(URL to image)</span></h2>
+              <p class="hint">Optional. Type a URL and confirm to get a hosted PNG link for the ticket. Each screenshot uses the url2png quota, so nothing runs until you confirm. <span id="screenshotCount">0 today</span></p>
+              <div class="add-row">
+                <input id="screenshotUrl" placeholder="https://example.com/login" />
+                <button class="btn-primary" id="screenshotBtn">Generate</button>
+              </div>
+              <div id="screenshotResult"></div>
+            </div>
+
+            <div class="panel">
+              <h2>Results</h2>
+              <p class="hint">In results (click &times; to leave one out):</p>
+              <div class="result-chips" id="resultChips"></div>
+              <label class="defang-toggle"><input type="checkbox" id="defangToggle" /> Defang indicators</label>
+              <div class="result-actions">
+                <button class="btn-ghost" id="clearResultsBtn">Clear</button>
+                <button class="btn-primary" id="copyResultsBtn">Copy</button>
+              </div>
+              <pre class="result-output" id="resultOutput"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="alerts-view hidden" id="alertsView">
+        <div class="view-header">
+          <button class="back-btn" id="alertsBackBtn"><i class="icon-back">&#8592;</i>Back</button>
+          <h1 class="view-title grad-text grad-alerts">Alerts</h1>
+        </div>
+
+        <div class="alerts-split">
+          <div class="alerts-list-col">
+            <div class="list-top-row">
+              <input id="alertSearch" placeholder="Search alerts" />
+              <button class="btn-ghost add-query-btn" id="addAlertBtn">+ Add alert</button>
+            </div>
+            <div class="alerts-list-scroll" id="alertsList"></div>
+          </div>
+          <div class="alert-detail-col" id="alertDetail"></div>
+        </div>
+      </section>
+
+      <div class="modal-overlay hidden" id="alertFormOverlay">
+        <div class="modal-card">
+          <h2 id="alertFormTitle">Add alert</h2>
+          <label class="modal-label">Alert name</label>
+          <input id="alertFormName" placeholder="Alert name" />
+          <label class="modal-label">Defender query</label>
+          <textarea id="alertFormDefender" placeholder="Defender query (optional)"></textarea>
+          <label class="modal-label">Sentinel query</label>
+          <textarea id="alertFormSentinel" placeholder="Sentinel query (optional)"></textarea>
+          <label class="modal-label">SentinelOne query</label>
+          <textarea id="alertFormSentinelOne" placeholder="SentinelOne query (optional)"></textarea>
+          <p class="hint" id="alertFormExtraNote" style="display:none;">This alert has extra investigation steps beyond what's shown above (e.g. a follow-up SigninLogs/AuditLogs step) - those are kept as-is and only the query above gets replaced.</p>
+          <div class="modal-actions">
+            <button class="btn-ghost" id="alertFormDelete" style="display:none;margin-right:auto;">Delete</button>
+            <button class="btn-ghost" id="alertFormCancel">Cancel</button>
+            <button class="btn-primary" id="alertFormSave">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="settings-view hidden" id="settingsView">
+        <div class="view-header">
+          <button class="back-btn" id="settingsBackBtn"><i class="icon-back">&#8592;</i>Back</button>
+          <h1 class="view-title grad-text grad-primary">API Keys</h1>
+        </div>
+
+        <div class="creator-card">
+          <div class="creator-avatar">CG</div>
+          <div>
+            <p class="creator-name">Camil G.</p>
+            <p class="creator-role">Creator of this triage hub</p>
+          </div>
+        </div>
+
+        <p class="hint">API keys are stored on the server (data/settings.json) and used for inline OSINT lookups. Leave blank to keep the current value; the form never shows a saved key back to you.</p>
+        <form id="settingsForm"></form>
+        <button class="btn-primary" id="saveSettings">Save keys</button>
+        <p id="settingsStatus"></p>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

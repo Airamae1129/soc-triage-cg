@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: soc-triage-hub
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+    # Free plan has no persistent disk - data/settings.json and data/custom-saved.json
+    # are wiped on every deploy/restart. To keep them, upgrade this service to a paid
+    # plan (Starter or above) and uncomment the block below:
+    # disk:
+    #   name: data
+    #   mountPath: /opt/render/project/src/data
+    #   sizeGB: 1

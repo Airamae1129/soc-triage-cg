@@ -1,0 +1,17 @@
+{
+  "name": "soc-triage-hub",
+  "version": "1.0.0",
+  "description": "SOC Triage Query Hub by Camil G. - Defender / Sentinel / SentinelOne query playbook with OSINT lookups",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "gen-headers": "node scripts/gen-headers.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
